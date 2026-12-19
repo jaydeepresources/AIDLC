@@ -1,0 +1,568 @@
+openapi: 3.1.0
+info:
+  title: Corporate Certification Tracker API
+  version: "1.0.0"
+  description: MVP REST API for employee and certification metadata.
+servers:
+  - url: /api/v1
+
+tags:
+  - name: Health
+  - name: Employees
+  - name: Certifications
+  - name: Dashboard
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      summary: Read service health
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /employees:
+    get:
+      tags: [Employees]
+      operationId: listEmployees
+      summary: List employees
+      parameters:
+        - $ref: "#/components/parameters/Search"
+      responses:
+        "200":
+          description: Employees ordered by name, then Employee ID
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Employee"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags: [Employees]
+      operationId: createEmployee
+      summary: Register an employee
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmployeeCreate"
+      responses:
+        "201":
+          description: Employee created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /employees/{employee_id}:
+    parameters:
+      - $ref: "#/components/parameters/EmployeeId"
+    get:
+      tags: [Employees]
+      operationId: getEmployee
+      summary: Read an employee
+      responses:
+        "200":
+          description: Employee found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    patch:
+      tags: [Employees]
+      operationId: updateEmployee
+      summary: Update editable employee metadata
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmployeeUpdate"
+      responses:
+        "200":
+          description: Employee updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /certifications:
+    get:
+      tags: [Certifications]
+      operationId: listCertifications
+      summary: Search and filter certifications
+      parameters:
+        - $ref: "#/components/parameters/Search"
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/CertificationStatus"
+          description: Optional exact derived status
+        - name: timeline
+          in: query
+          schema:
+            type: integer
+            enum: [30, 60, 90]
+          description: Inclusive future window in calendar days
+      responses:
+        "200":
+          description: Certifications ordered by certification name
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Certification"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags: [Certifications]
+      operationId: createCertification
+      summary: Add a certification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CertificationCreate"
+      responses:
+        "201":
+          description: Certification created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Certification"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /certifications/{id}:
+    parameters:
+      - $ref: "#/components/parameters/CertificationId"
+    get:
+      tags: [Certifications]
+      operationId: getCertification
+      summary: Read a certification
+      responses:
+        "200":
+          description: Certification found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Certification"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    patch:
+      tags: [Certifications]
+      operationId: updateCertification
+      summary: Edit editable certification metadata
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CertificationUpdate"
+      responses:
+        "200":
+          description: Certification updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Certification"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /certifications/{id}/renew:
+    parameters:
+      - $ref: "#/components/parameters/CertificationId"
+    post:
+      tags: [Certifications]
+      operationId: renewCertification
+      summary: Renew a certification atomically
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RenewalRequest"
+      responses:
+        "200":
+          description: Renewal committed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Certification"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /certifications/{id}/expire:
+    parameters:
+      - $ref: "#/components/parameters/CertificationId"
+    post:
+      tags: [Certifications]
+      operationId: expireCertification
+      summary: Manually expire a certification
+      responses:
+        "200":
+          description: Certification marked expired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Certification"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /certifications/stats/summary:
+    get:
+      tags: [Dashboard]
+      operationId: getCertificationSummary
+      summary: Read dashboard KPI and activity summary
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+components:
+  parameters:
+    CertificationId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    EmployeeId:
+      name: employee_id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
+    Search:
+      name: search
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 200
+      description: Case-insensitive employee name, Employee ID, or certification name search
+
+  schemas:
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [status, schema_version]
+      properties:
+        status:
+          type: string
+          const: ok
+        schema_version:
+          type: string
+
+    CertificationStatus:
+      type: string
+      enum: [In Progress, Active, Expiring Soon, Expired, Renewed]
+
+    EmployeeCreate:
+      type: object
+      additionalProperties: false
+      required: [employee_id, name, email, department, role]
+      properties:
+        employee_id:
+          type: string
+          minLength: 1
+          maxLength: 100
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        email:
+          type: string
+          format: email
+          maxLength: 320
+        department:
+          type: string
+          minLength: 1
+          maxLength: 100
+        role:
+          type: string
+          minLength: 1
+          maxLength: 100
+
+    EmployeeUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        email:
+          type: string
+          format: email
+          maxLength: 320
+        department:
+          type: string
+          minLength: 1
+          maxLength: 100
+        role:
+          type: string
+          minLength: 1
+          maxLength: 100
+
+    Employee:
+      allOf:
+        - $ref: "#/components/schemas/EmployeeCreate"
+        - type: object
+          additionalProperties: false
+          required: [id, created_at_utc, updated_at_utc]
+          properties:
+            id:
+              type: integer
+              minimum: 1
+            created_at_utc:
+              type: string
+              format: date-time
+            updated_at_utc:
+              type: string
+              format: date-time
+
+    CertificationCreate:
+      type: object
+      additionalProperties: false
+      required: [employee_id, name, issuing_authority, date_achieved]
+      properties:
+        employee_id:
+          type: string
+          minLength: 1
+          maxLength: 100
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        issuing_authority:
+          type: string
+          minLength: 1
+          maxLength: 200
+        date_achieved:
+          type: string
+          format: date
+        expiration_date:
+          type: [string, "null"]
+          format: date
+        remarks:
+          type: [string, "null"]
+          maxLength: 2000
+
+    CertificationUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        issuing_authority:
+          type: string
+          minLength: 1
+          maxLength: 200
+        date_achieved:
+          type: string
+          format: date
+        expiration_date:
+          type: [string, "null"]
+          format: date
+        remarks:
+          type: [string, "null"]
+          maxLength: 2000
+        employee_id:
+          type: string
+          deprecated: true
+          description: Employee reassignment is out of MVP and prohibited
+
+    Certification:
+      type: object
+      additionalProperties: false
+      required: [id, employee_id, name, issuing_authority, date_achieved, status, created_at_utc, updated_at_utc]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        employee_id:
+          type: string
+        employee_name:
+          type: string
+        name:
+          type: string
+        issuing_authority:
+          type: string
+        date_achieved:
+          type: string
+          format: date
+        expiration_date:
+          type: [string, "null"]
+          format: date
+        status:
+          $ref: "#/components/schemas/CertificationStatus"
+        remarks:
+          type: [string, "null"]
+        created_at_utc:
+          type: string
+          format: date-time
+        updated_at_utc:
+          type: string
+          format: date-time
+
+    RenewalRequest:
+      type: object
+      additionalProperties: false
+      required: [date_achieved, expiration_date]
+      properties:
+        date_achieved:
+          type: string
+          format: date
+        expiration_date:
+          type: string
+          format: date
+        remarks:
+          type: [string, "null"]
+          maxLength: 2000
+
+    DashboardSummary:
+      type: object
+      additionalProperties: false
+      required: [kpis, upcoming_expirations, recent_activity]
+      properties:
+        kpis:
+          type: object
+          additionalProperties: false
+          required: [active, in_progress, expiring_soon]
+          properties:
+            active:
+              type: integer
+              minimum: 0
+            in_progress:
+              type: integer
+              minimum: 0
+            expiring_soon:
+              type: integer
+              minimum: 0
+        upcoming_expirations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Certification"
+        recent_activity:
+          type: array
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/Certification"
+
+    Error:
+      type: object
+      additionalProperties: false
+      required: [detail]
+      properties:
+        detail:
+          oneOf:
+            -             type: [string, "null"]
+            - type: array
+              items:
+                type: object
+
+  responses:
+    BadRequest:
+      description: Invalid lifecycle or date transition
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: Duplicate employee ID or certification combination
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ValidationError:
+      description: Request validation failed
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    InternalError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
